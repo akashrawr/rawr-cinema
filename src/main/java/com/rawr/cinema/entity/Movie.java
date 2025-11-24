@@ -23,15 +23,32 @@ public class Movie {
     @Column(columnDefinition = "TEXT")
     private String description;
     
+    private String genre;
+    
     @Column(name = "runtime_minutes")
     private Integer runtimeMinutes;
     
-    @Column(name = "poster_path", length = 500)
-    private String posterPath;
-    
-    private String genre;
     private String rating;
     
+    // Store poster as BLOB - use @Lob annotation for large binary data
+    @Lob
+    @Basic(fetch = FetchType.LAZY)
+    @Column(name = "poster_data")
+    private byte[] posterData;
+    
+    @Column(name = "poster_content_type")
+    private String posterContentType;
+    
+    @Column(name = "poster_filename")
+    private String posterFilename;
+    
     @Column(name = "created_at")
-    private LocalDateTime createdAt = LocalDateTime.now();
+    private LocalDateTime createdAt;
+    
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 }

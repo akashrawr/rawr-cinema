@@ -2,12 +2,12 @@ package com.rawr.cinema;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.ComponentScan;
 
 @SpringBootApplication
+@ComponentScan(basePackages = "com.rawr.cinema")
 public class CinemaApplication {
-
-	public static void main(String[] args) {
-		SpringApplication.run(CinemaApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(CinemaApplication.class, args);
+    }
 }
