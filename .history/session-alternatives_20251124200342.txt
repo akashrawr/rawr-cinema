@@ -1,0 +1,9 @@
+# Alternative configuration if you want to disable Spring Session JDBC
+# Just add this to application.properties instead of the session configuration above:
+
+# Disable Spring Session JDBC
+#spring.session.store-type=none
+
+# Or use in-memory sessions instead
+# spring.session.store-type=none
+# server.servlet.session.store-type=memory
