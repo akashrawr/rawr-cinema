@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${isEdit != null and isEdit} ? 'Edit Cinema Hall' : 'Add Cinema Hall'">Add Cinema Hall - Cinema Booking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-black': '#000000',
+                        'primary-blue': '#163756',
+                        'primary-red': '#b50101',
+                        'primary-dark-red': '#471212',
+                        'primary-white': '#ffffff'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-primary-black text-primary-white min-h-screen">
+    <!-- Navigation Header -->
+    <nav class="bg-primary-blue border-b border-primary-blue">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <h1 class="text-2xl font-bold text-primary-white" th:text="${isEdit != null and isEdit} ? 'Edit Cinema Hall' : 'Add New Cinema Hall'">Add New Cinema Hall</h1>
+                <div class="flex items-center space-x-4">
+                    <a href="/admin/halls" class="text-primary-white hover:text-gray-300 transition duration-200 border-b border-primary-white hover:border-gray-300">
+                        Back to Halls
+                    </a>
+                    <form th:action="@{/logout}" method="post" class="inline">
+                        <button type="submit" class="bg-primary-red hover:bg-primary-dark-red px-4 py-2 rounded border border-primary-red transition duration-200">
+                            Logout
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-3xl mx-auto">
+            <div class="border border-primary-blue rounded-lg bg-primary-blue bg-opacity-10 p-8">
+                <form th:action="@{/admin/halls/save}" method="post" th:object="${hall}" class="space-y-6">
+                    <!-- Hidden fields for edit mode -->
+                    <div th:if="${isEdit != null and isEdit}">
+                        <input type="hidden" th:field="*{id}">
+                        <input type="hidden" th:field="*{createdAt}">
+                        <input type="hidden" name="isEdit" value="true">
+                    </div>
+                    
+                    <!-- Hall Name -->
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-primary-white mb-2">Hall Name *</label>
+                        <input type="text" 
+                               id="name" 
+                               th:field="*{name}"
+                               required
+                               class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                               placeholder="e.g., Hall A, IMAX Theater, VIP Lounge">
+                    </div>
+                    
+                    <!-- Description -->
+                    <div>
+                        <label for="description" class="block text-sm font-medium text-primary-white mb-2">Description</label>
+                        <textarea id="description" 
+                                  th:field="*{description}"
+                                  rows="3"
+                                  class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                                  placeholder="Brief description of the cinema hall"></textarea>
+                    </div>
+                    
+                    <!-- Hall Type and Status Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="hallType" class="block text-sm font-medium text-primary-white mb-2">Hall Type *</label>
+                            <select id="hallType" 
+                                    th:field="*{hallType}"
+                                    required
+                                    class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
+                                <option value="">Select Hall Type</option>
+                                <option th:each="type : ${hallTypes}" 
+                                        th:value="${type}" 
+                                        th:text="${type.displayName}"
+                                        th:selected="${hall.hallType == type}">Hall Type</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="isActive" class="block text-sm font-medium text-primary-white mb-2">Status</label>
+                            <select id="isActive" 
+                                    th:field="*{isActive}"
+                                    class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
+                                <option th:value="true" th:selected="${hall.isActive}">Active</option>
+                                <option th:value="false" th:selected="${!hall.isActive}">Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Seating Configuration -->
+                    <div class="border-t border-primary-blue pt-6">
+                        <h3 class="text-lg font-semibold text-primary-white mb-4">Seating Configuration</h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label for="rowsCount" class="block text-sm font-medium text-primary-white mb-2">Number of Rows *</label>
+                                <input type="number" 
+                                       id="rowsCount" 
+                                       th:field="*{rowsCount}"
+                                       required
+                                       min="1"
+                                       max="50"
+                                       onchange="calculateTotalSeats()"
+                                       class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                                       placeholder="10">
+                            </div>
+                            
+                            <div>
+                                <label for="seatsPerRow" class="block text-sm font-medium text-primary-white mb-2">Seats per Row *</label>
+                                <input type="number" 
+                                       id="seatsPerRow" 
+                                       th:field="*{seatsPerRow}"
+                                       required
+                                       min="1"
+                                       max="50"
+                                       onchange="calculateTotalSeats()"
+                                       class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                                       placeholder="12">
+                            </div>
+                        </div>
+                        
+                        <!-- Total Seats Display -->
+                        <div>
+                            <label class="block text-sm font-medium text-primary-white mb-2">Total Seats</label>
+                            <div class="w-full px-3 py-2 border border-primary-blue rounded-md bg-gray-800 text-gray-300">
+                                <span id="totalSeatsDisplay" th:text="${hall.totalSeats != null ? hall.totalSeats + ' seats' : '0 seats'}">0 seats</span>
+                                <input type="hidden" th:field="*{totalSeats}" id="totalSeats">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Technical Specifications -->
+                    <div class="border-t border-primary-blue pt-6">
+                        <h3 class="text-lg font-semibold text-primary-white mb-4">Technical Specifications</h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="screenType" class="block text-sm font-medium text-primary-white mb-2">Screen Type</label>
+                                <select id="screenType" 
+                                        th:field="*{screenType}"
+                                        class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
+                                    <option value="">Select Screen Type</option>
+                                    <option value="Standard">Standard</option>
+                                    <option value="Premium">Premium</option>
+                                    <option value="4K Premium">4K Premium</option>
+                                    <option value="IMAX">IMAX</option>
+                                    <option value="ScreenX">ScreenX</option>
+                                    <option value="Dolby Cinema">Dolby Cinema</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label for="soundSystem" class="block text-sm font-medium text-primary-white mb-2">Sound System</label>
+                                <select id="soundSystem" 
+                                        th:field="*{soundSystem}"
+                                        class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
+                                    <option value="">Select Sound System</option>
+                                    <option value="Stereo">Stereo</option>
+                                    <option value="5.1 Surround">5.1 Surround</option>
+                                    <option value="7.1 Surround">7.1 Surround</option>
+                                    <option value="DTS">DTS</option>
+                                    <option value="DTS-X">DTS-X</option>
+                                    <option value="Dolby Atmos">Dolby Atmos</option>
+                                    <option value="IMAX Sound">IMAX Sound</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Form Actions -->
+                    <div class="flex space-x-4 pt-6">
+                        <button type="submit" 
+                                class="flex-1 bg-primary-red hover:bg-primary-dark-red text-primary-white font-semibold py-3 px-6 rounded-md border border-primary-red transition duration-200 focus:outline-none focus:ring-2 focus:ring-primary-red focus:ring-opacity-50">
+                            <span th:text="${isEdit != null and isEdit} ? 'Update Hall' : 'Create Hall'">Create Hall</span>
+                        </button>
+                        <a href="/admin/halls" 
+                           class="flex-1 bg-gray-600 hover:bg-gray-700 text-primary-white font-semibold py-3 px-6 rounded-md border border-gray-600 transition duration-200 text-center">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- JavaScript for calculating total seats -->
+    <script>
+        function calculateTotalSeats() {
+            const rows = document.getElementById('rowsCount').value;
+            const seatsPerRow = document.getElementById('seatsPerRow').value;
+            const total = rows && seatsPerRow ? rows * seatsPerRow : 0;
+            
+            document.getElementById('totalSeatsDisplay').textContent = total + ' seats';
+            document.getElementById('totalSeats').value = total;
+        }
+        
+        // Calculate on page load if values exist
+        document.addEventListener('DOMContentLoaded', function() {
+            calculateTotalSeats();
+        });
+    </script>
+</body>
+</html>

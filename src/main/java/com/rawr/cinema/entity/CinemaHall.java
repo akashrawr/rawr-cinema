@@ -6,7 +6,6 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Entity
 @Table(name = "cinema_halls")
@@ -18,21 +17,79 @@ public class CinemaHall {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String name;
     
-    @Column(name = "total_rows", nullable = false)
-    private Integer totalRows;
+    @Column(columnDefinition = "TEXT")
+    private String description;
     
-    @Column(name = "total_cols", nullable = false)
-    private Integer totalCols;
+    @Column(name = "total_seats", nullable = false)
+    private Integer totalSeats;
     
-    @Column(name = "is_premium")
-    private Boolean isPremium = false;
+    @Column(name = "rows_count", nullable = false)
+    private Integer rowsCount;
+    
+    @Column(name = "seats_per_row", nullable = false)
+    private Integer seatsPerRow;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(name = "hall_type")
+    private HallType hallType;
+    
+    @Column(name = "screen_type")
+    private String screenType; // IMAX, Standard, 4DX, etc.
+    
+    @Column(name = "sound_system")
+    private String soundSystem; // Dolby Atmos, DTS, etc.
+    
+    @Column(name = "is_active")
+    private Boolean isActive = true;
     
     @Column(name = "created_at")
-    private LocalDateTime createdAt = LocalDateTime.now();
+    private LocalDateTime createdAt;
     
-    @OneToMany(mappedBy = "hall", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Seat> seats;
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+    
+    // Removed the Show relationship for now - we'll add it later when we create the Show entity
+    
+    public enum HallType {
+        STANDARD("Standard"),
+        PREMIUM("Premium"),
+        VIP("VIP"),
+        IMAX("IMAX"),
+        GOLD_CLASS("Gold Class");
+        
+        private final String displayName;
+        
+        HallType(String displayName) {
+            this.displayName = displayName;
+        }
+        
+        public String getDisplayName() {
+            return displayName;
+        }
+    }
+    
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+        if (isActive == null) {
+            isActive = true;
+        }
+        // Calculate total seats
+        if (rowsCount != null && seatsPerRow != null) {
+            totalSeats = rowsCount * seatsPerRow;
+        }
+    }
+    
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+        // Recalculate total seats
+        if (rowsCount != null && seatsPerRow != null) {
+            totalSeats = rowsCount * seatsPerRow;
+        }
+    }
 }
