@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Cinema Booking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-black': '#000000',
+                        'primary-blue': '#163756',
+                        'primary-red': '#b50101',
+                        'primary-dark-red': '#471212',
+                        'primary-white': '#ffffff'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-primary-black text-primary-white min-h-screen">
+    <!-- Navigation Header -->
+    <nav class="bg-primary-blue border-b border-primary-blue">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <h1 class="text-2xl font-bold text-primary-white">Admin Dashboard</h1>
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-300">Welcome, <span th:text="${#authentication.name}">Admin</span></span>
+                    <form th:action="@{/logout}" method="post" class="inline">
+                        <button type="submit" class="bg-primary-red hover:bg-primary-dark-red px-4 py-2 rounded border border-primary-red transition duration-200">
+                            Logout
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container mx-auto px-4 py-8">
+        <!-- Dashboard Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Create Admin Card -->
+            <div class="border border-primary-blue rounded-lg p-6 bg-primary-blue bg-opacity-10 hover:bg-opacity-20 transition duration-200">
+                <h3 class="text-xl font-semibold mb-3 text-primary-white">Admin Management</h3>
+                <p class="text-gray-300 mb-4">Create new admin accounts</p>
+                <a href="/admin/create-admin" class="inline-block bg-primary-red hover:bg-primary-dark-red text-primary-white px-4 py-2 rounded border border-primary-red transition duration-200">
+                    Create Admin
+                </a>
+            </div>
+            
+            <!-- Movies Management Card -->
+            <div class="border border-primary-blue rounded-lg p-6 bg-primary-blue bg-opacity-10 hover:bg-opacity-20 transition duration-200">
+                <h3 class="text-xl font-semibold mb-3 text-primary-white">Movies</h3>
+                <p class="text-gray-300 mb-4">Manage movie listings</p>
+                <a href="/admin/movies" class="inline-block bg-primary-red hover:bg-primary-dark-red text-primary-white px-4 py-2 rounded border border-primary-red transition duration-200">
+                    Manage Movies
+                </a>
+            </div>
+            
+            <!-- Cinema Halls Card -->
+            <div class="border border-primary-blue rounded-lg p-6 bg-primary-blue bg-opacity-10 hover:bg-opacity-20 transition duration-200">
+                <h3 class="text-xl font-semibold mb-3 text-primary-white">Cinema Halls</h3>
+                <p class="text-gray-300 mb-4">Manage halls and seating</p>
+                <a href="/admin/halls" class="inline-block bg-primary-red hover:bg-primary-dark-red text-primary-white px-4 py-2 rounded border border-primary-red transition duration-200">
+                    Manage Halls
+                </a>
+            </div>
+            
+            <!-- Shows Management Card -->
+            <div class="border border-primary-blue rounded-lg p-6 bg-primary-blue bg-opacity-10 hover:bg-opacity-20 transition duration-200">
+                <h3 class="text-xl font-semibold mb-3 text-primary-white">Shows</h3>
+                <p class="text-gray-300 mb-4">Schedule movie shows</p>
+                <a href="/admin/shows" class="inline-block bg-primary-red hover:bg-primary-dark-red text-primary-white px-4 py-2 rounded border border-primary-red transition duration-200">
+                    Manage Shows
+                </a>
+            </div>
+            
+            <!-- Bookings Card -->
+            <div class="border border-primary-blue rounded-lg p-6 bg-primary-blue bg-opacity-10 hover:bg-opacity-20 transition duration-200">
+                <h3 class="text-xl font-semibold mb-3 text-primary-white">Bookings</h3>
+                <p class="text-gray-300 mb-4">View and manage bookings</p>
+                <a href="/admin/bookings" class="inline-block bg-primary-red hover:bg-primary-dark-red text-primary-white px-4 py-2 rounded border border-primary-red transition duration-200">
+                    View Bookings
+                </a>
+            </div>
+            
+            <!-- Reports Card -->
+            <div class="border border-primary-blue rounded-lg p-6 bg-primary-blue bg-opacity-10 hover:bg-opacity-20 transition duration-200">
+                <h3 class="text-xl font-semibold mb-3 text-primary-white">Reports</h3>
+                <p class="text-gray-300 mb-4">View system reports</p>
+                <a href="/admin/reports" class="inline-block bg-primary-red hover:bg-primary-dark-red text-primary-white px-4 py-2 rounded border border-primary-red transition duration-200">
+                    View Reports
+                </a>
+            </div>
+        </div>
+        
+        <!-- Quick Stats Section -->
+        <div class="border-t border-primary-blue pt-8">
+            <h2 class="text-2xl font-bold mb-6 text-primary-white">Quick Statistics</h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="border border-primary-blue rounded-lg p-4 text-center bg-primary-blue bg-opacity-10">
+                    <div class="text-2xl font-bold text-primary-red">0</div>
+                    <div class="text-gray-300">Total Movies</div>
+                </div>
+                <div class="border border-primary-blue rounded-lg p-4 text-center bg-primary-blue bg-opacity-10">
+                    <div class="text-2xl font-bold text-primary-red">0</div>
+                    <div class="text-gray-300">Active Shows</div>
+                </div>
+                <div class="border border-primary-blue rounded-lg p-4 text-center bg-primary-blue bg-opacity-10">
+                    <div class="text-2xl font-bold text-primary-red">0</div>
+                    <div class="text-gray-300">Total Bookings</div>
+                </div>
+                <div class="border border-primary-blue rounded-lg p-4 text-center bg-primary-blue bg-opacity-10">
+                    <div class="text-2xl font-bold text-primary-red">0</div>
+                    <div class="text-gray-300">Cinema Halls</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
