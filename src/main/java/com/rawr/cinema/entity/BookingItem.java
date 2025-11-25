@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "booking_items")
@@ -21,14 +22,20 @@ public class BookingItem {
     @JoinColumn(name = "booking_id", nullable = false)
     private Booking booking;
     
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "seat_id", nullable = false)
-    private Seat seat;
+    @Column(name = "seat_number", nullable = false)
+    private String seatNumber;
     
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "show_seat_id", nullable = false)
-    private ShowSeat showSeat;
-    
-    @Column(nullable = false, precision = 8, scale = 2)
+    @Column(name = "price", nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
+    
+    @Column(name = "seat_type")
+    private String seatType = "REGULAR";
+    
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
+    
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+    }
 }

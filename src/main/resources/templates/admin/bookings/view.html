@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Details - Cinema Booking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-black': '#000000',
+                        'primary-blue': '#163756',
+                        'primary-red': '#b50101',
+                        'primary-dark-red': '#471212',
+                        'primary-white': '#ffffff'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-primary-black text-primary-white min-h-screen">
+    <!-- Navigation Header -->
+    <nav class="bg-primary-blue border-b border-primary-blue">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <h1 class="text-2xl font-bold text-primary-white">Booking Details</h1>
+                <div class="flex items-center space-x-4">
+                    <a href="/admin/bookings" class="text-primary-white hover:text-gray-300 transition duration-200 border-b border-primary-white hover:border-gray-300">
+                        Back to Bookings
+                    </a>
+                    <form th:action="@{/logout}" method="post" class="inline">
+                        <button type="submit" class="bg-primary-red hover:bg-primary-dark-red px-4 py-2 rounded border border-primary-red transition duration-200">
+                            Logout
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-4xl mx-auto">
+            <!-- Booking Header -->
+            <div class="border border-primary-blue rounded-lg bg-primary-blue bg-opacity-10 p-6 mb-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h2 class="text-3xl font-bold text-primary-white mb-2">
+                            Booking #<span th:text="${booking.bookingReference}">BK123456</span>
+                        </h2>
+                        <div class="flex items-center space-x-4">
+                            <span th:class="${booking.status.name() == 'CONFIRMED'} ? 'px-3 py-1 text-sm font-semibold rounded-full bg-green-800 text-green-100' : 
+                                           (${booking.status.name() == 'PENDING'} ? 'px-3 py-1 text-sm font-semibold rounded-full bg-yellow-800 text-yellow-100' : 
+                                           'px-3 py-1 text-sm font-semibold rounded-full bg-red-800 text-red-100')"
+                                  th:text="${booking.status.name()}">PENDING</span>
+                            <span class="text-gray-400">
+                                Created on <span th:text="${#temporals.format(booking.createdAt, 'MMMM dd, yyyy')}">December 25, 2023</span>
+                                at <span th:text="${#temporals.format(booking.createdAt, 'HH:mm')}">14:30</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-2xl font-bold text-primary-red">$<span th:text="${booking.totalAmount}">25.00</span></div>
+                        <div class="text-gray-400">Total Amount</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Customer Information -->
+                <div class="border border-primary-blue rounded-lg bg-primary-blue bg-opacity-10 p-6">
+                    <h3 class="text-xl font-semibold text-primary-white mb-4 flex items-center">
+                        <span class="mr-2">👤</span> Customer Information
+                    </h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-400">Full Name</label>
+                            <p class="text-primary-white" th:text="${booking.customerName}">John Doe</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-400">Email</label>
+                            <p class="text-primary-white" th:text="${booking.email}">john@example.com</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-400">Phone</label>
+                            <p class="text-primary-white" th:text="${booking.phone}">+1234567890</p>
+                        </div>
+                        <div th:if="${booking.specialRequests}">
+                            <label class="block text-sm font-medium text-gray-400">Special Requests</label>
+                            <p class="text-primary-white" th:text="${booking.specialRequests}">None</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Show Information -->
+                <div class="border border-primary-blue rounded-lg bg-primary-blue bg-opacity-10 p-6">
+                    <h3 class="text-xl font-semibold text-primary-white mb-4 flex items-center">
+                        <span class="mr-2">🎬</span> Show Information
+                    </h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-400">Movie</label>
+                            <p class="text-primary-white text-lg font-semibold" th:text="${booking.show.movie.title}">Movie Title</p>
+                            <p class="text-gray-400 text-sm">
+                                <span th:text="${booking.show.movie.genre}">Action</span> • 
+                                <span th:text="${booking.show.movie.rating}">PG-13</span> • 
+                                <span th:text="${booking.show.movie.runtimeMinutes}">120</span> min
+                            </p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-400">Cinema Hall</label>
+                            <p class="text-primary-white" th:text="${booking.show.cinemaHall.name}">Hall 1</p>
+                            <p class="text-gray-400 text-sm" th:text="${booking.show.cinemaHall.hallType}">IMAX</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400">Show Date</label>
+                                <p class="text-primary-white" th:text="${#temporals.format(booking.show.showDate, 'MMMM dd, yyyy')}">December 25, 2023</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400">Show Time</label>
+                                <p class="text-primary-white">
+                                    <span th:text="${#temporals.format(booking.show.startTime, 'HH:mm')}">19:00</span> - 
+                                    <span th:text="${#temporals.format(booking.show.endTime, 'HH:mm')}">21:30</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Booking Items (Seats) -->
+            <div class="border border-primary-blue rounded-lg bg-primary-blue bg-opacity-10 p-6 mt-6">
+                <h3 class="text-xl font-semibold text-primary-white mb-4 flex items-center">
+                    <span class="mr-2">🎫</span> Booked Seats
+                </h3>
+                
+                <div th:if="${booking.bookingItems != null and !booking.bookingItems.isEmpty()}" class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-primary-black bg-opacity-20">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-primary-white uppercase tracking-wider">Seat Number</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-primary-white uppercase tracking-wider">Price</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-primary-white uppercase tracking-wider">Type</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-primary-blue">
+                            <tr th:each="item : ${booking.bookingItems}">
+                                <td class="px-4 py-2 text-primary-white font-medium" th:text="${item.seatNumber}">A1</td>
+                                <td class="px-4 py-2 text-primary-white">$<span th:text="${item.price}">12.50</span></td>
+                                <td class="px-4 py-2 text-gray-400">Regular</td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="bg-primary-black bg-opacity-20">
+                            <tr>
+                                <td class="px-4 py-2 text-primary-white font-semibold">
+                                    Total: <span th:text="${booking.bookingItems.size()}">2</span> seats
+                                </td>
+                                <td class="px-4 py-2 text-primary-white font-semibold">
+                                    $<span th:text="${booking.totalAmount}">25.00</span>
+                                </td>
+                                <td class="px-4 py-2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                
+                <div th:if="${booking.bookingItems == null or booking.bookingItems.isEmpty()}" class="text-center py-8">
+                    <div class="text-gray-400">
+                        <p>Seat details not available</p>
+                        <p class="text-sm">Number of seats: <span th:text="${booking.numberOfSeats ?: 1}">1</span></p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Payment Information -->
+            <div class="border border-primary-blue rounded-lg bg-primary-blue bg-opacity-10 p-6 mt-6">
+                <h3 class="text-xl font-semibold text-primary-white mb-4 flex items-center">
+                    <span class="mr-2">💳</span> Payment Information
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-400">Ticket Price (per seat)</label>
+                        <p class="text-primary-white">$<span th:text="${booking.show.ticketPrice}">12.50</span></p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-400">Number of Seats</label>
+                        <p class="text-primary-white" th:text="${booking.bookingItems != null ? booking.bookingItems.size() : (booking.numberOfSeats ?: 1)}">2</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-400">Total Amount</label>
+                        <p class="text-xl font-bold text-primary-red">$<span th:text="${booking.totalAmount}">25.00</span></p>
+                    </div>
+                </div>
+                
+                <div th:if="${booking.paymentMethod}" class="mt-4 pt-4 border-t border-primary-blue">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-400">Payment Method</label>
+                            <p class="text-primary-white" th:text="${booking.paymentMethod}">Credit Card</p>
+                        </div>
+                        <div th:if="${booking.paymentReference}">
+                            <label class="block text-sm font-medium text-gray-400">Payment Reference</label>
+                            <p class="text-primary-white" th:text="${booking.paymentReference}">PAY123456789</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Actions -->
+            <div class="flex space-x-4 mt-8">
+                <form th:if="${booking.status.name() == 'PENDING'}" 
+                      th:action="@{'/admin/bookings/confirm/' + ${booking.id}}" 
+                      method="post" class="inline">
+                    <button type="submit" 
+                            onclick="return confirm('Are you sure you want to confirm this booking?')"
+                            class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg border border-green-600 transition duration-200 font-semibold">
+                        Confirm Booking
+                    </button>
+                </form>
+                
+                <form th:if="${booking.status.name() != 'CANCELLED'}" 
+                      th:action="@{'/admin/bookings/cancel/' + ${booking.id}}" 
+                      method="post" class="inline">
+                    <input type="hidden" name="reason" value="Cancelled by admin">
+                    <button type="submit" 
+                            onclick="return confirm('Are you sure you want to cancel this booking? This action cannot be undone.')"
+                            class="bg-primary-red hover:bg-primary-dark-red text-primary-white px-6 py-3 rounded-lg border border-primary-red transition duration-200 font-semibold">
+                        Cancel Booking
+                    </button>
+                </form>
+                
+                <a href="/admin/bookings" 
+                   class="bg-gray-600 hover:bg-gray-700 text-primary-white px-6 py-3 rounded-lg border border-gray-600 transition duration-200 font-semibold text-center">
+                    Back to Bookings
+                </a>
+                
+                <button onclick="window.print()" 
+                        class="bg-primary-blue hover:bg-opacity-80 text-primary-white px-6 py-3 rounded-lg border border-primary-blue transition duration-200 font-semibold">
+                    Print Details
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Print Styles -->
+    <style>
+        @media print {
+            body { background: white !important; color: black !important; }
+            .bg-primary-black, .bg-primary-blue { background: white !important; }
+            .text-primary-white { color: black !important; }
+            nav, .flex.space-x-4.mt-8 { display: none !important; }
+            .border { border: 1px solid #ccc !important; }
+        }
+    </style>
+</body>
+</html>

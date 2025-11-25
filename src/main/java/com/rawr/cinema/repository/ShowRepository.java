@@ -40,4 +40,7 @@ public interface ShowRepository extends JpaRepository<Show, Long> {
                                    @Param("showDate") LocalDate showDate,
                                    @Param("startTime") LocalTime startTime, 
                                    @Param("endTime") LocalTime endTime);
+
+       List<Show> findByShowDateBetweenAndIsActiveTrueAndIsDeletedFalseOrderByShowDateAscStartTimeAsc(
+       LocalDate startDate, LocalDate endDate);
 }
