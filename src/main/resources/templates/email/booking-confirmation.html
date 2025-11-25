@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Confirmation</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #f4f4f4;
+        }
+        .email-container {
+            background-color: #ffffff;
+            margin: 20px auto;
+            padding: 0;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #163756 0%, #b50101 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .header .cinema-name {
+            font-size: 16px;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+        .content {
+            padding: 30px 20px;
+        }
+        .booking-ref {
+            background-color: #163756;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .booking-ref h2 {
+            margin: 0;
+            font-size: 24px;
+        }
+        .booking-ref p {
+            margin: 5px 0 0 0;
+            opacity: 0.9;
+        }
+        .movie-info {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #b50101;
+        }
+        .movie-title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #163756;
+            margin-bottom: 10px;
+        }
+        .show-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .detail-item {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #e9ecef;
+        }
+        .detail-label {
+            font-weight: bold;
+            color: #163756;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .detail-value {
+            font-size: 16px;
+            color: #333;
+        }
+        .seats-info {
+            background-color: #e8f5e8;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 1px solid #28a745;
+        }
+        .seats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .seat-number {
+            background-color: #28a745;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .payment-summary {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .total-amount {
+            font-size: 24px;
+            font-weight: bold;
+            color: #b50101;
+            text-align: center;
+            margin-top: 15px;
+        }
+        .qr-code {
+            text-align: center;
+            margin: 25px 0;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .important-info {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .important-info h3 {
+            margin-top: 0;
+            color: #856404;
+        }
+        .footer {
+            background-color: #163756;
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+        }
+        .contact-info {
+            margin-top: 15px;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .social-links {
+            margin-top: 15px;
+        }
+        .social-links a {
+            color: white;
+            text-decoration: none;
+            margin: 0 10px;
+        }
+        @media (max-width: 600px) {
+            .show-details {
+                grid-template-columns: 1fr;
+            }
+            .seats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="email-container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎬 Booking Confirmed!</h1>
+            <div class="cinema-name" th:text="${cinemaName}">Rawr Cinema</div>
+        </div>
+        
+        <!-- Content -->
+        <div class="content">
+            <!-- Greeting -->
+            <p>Dear <strong th:text="${booking.customerName}">Customer</strong>,</p>
+            <p>Thank you for choosing us! Your booking has been confirmed successfully.</p>
+            
+            <!-- Booking Reference -->
+            <div class="booking-ref">
+                <h2 th:text="${booking.bookingReference}">BK123456789</h2>
+                <p>Your Booking Reference Number</p>
+            </div>
+            
+            <!-- Movie Information -->
+            <div class="movie-info">
+                <div class="movie-title" th:text="${booking.show.movie.title}">Movie Title</div>
+                <p><strong>Genre:</strong> <span th:text="${booking.show.movie.genre}">Action</span></p>
+                <p><strong>Rating:</strong> <span th:text="${booking.show.movie.rating}">PG-13</span></p>
+                <p><strong>Duration:</strong> <span th:text="${booking.show.movie.runtimeMinutes}">120</span> minutes</p>
+            </div>
+            
+            <!-- Show Details -->
+            <div class="show-details">
+                <div class="detail-item">
+                    <div class="detail-label">Show Date</div>
+                    <div class="detail-value" th:text="${formattedShowDate}">Friday, December 25, 2023</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Show Time</div>
+                    <div class="detail-value">
+                        <span th:text="${formattedStartTime}">07:00 PM</span>
+                        <span th:if="${formattedEndTime}"> - <span th:text="${formattedEndTime}">09:30 PM</span></span>
+                    </div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Cinema Hall</div>
+                    <div class="detail-value" th:text="${booking.show.cinemaHall.name}">Hall 1</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Hall Type</div>
+                    <div class="detail-value" th:text="${booking.show.cinemaHall.hallType}">Standard</div>
+                </div>
+            </div>
+            
+            <!-- Seats Information -->
+            <div class="seats-info">
+                <h3>🎫 Your Seats</h3>
+                <p>Number of Seats: <strong th:text="${numberOfSeats}">2</strong></p>
+                <div class="seats-grid" th:if="${booking.bookingItems != null and !booking.bookingItems.isEmpty()}">
+                    <div class="seat-number" th:each="item : ${booking.bookingItems}" th:text="${item.seatNumber}">A1</div>
+                </div>
+                <div th:if="${booking.bookingItems == null or booking.bookingItems.isEmpty()}">
+                    <p><em>Seat assignments will be provided at the venue</em></p>
+                </div>
+            </div>
+            
+            <!-- Payment Summary -->
+            <div class="payment-summary">
+                <h3>💳 Payment Summary</h3>
+                <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                    <span>Price per seat:</span>
+                    <span>$<span th:text="${pricePerSeat}">12.50</span></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                    <span>Number of seats:</span>
+                    <span th:text="${numberOfSeats}">2</span>
+                </div>
+                <hr>
+                <div class="total-amount">
+                    Total: $<span th:text="${booking.totalAmount}">25.00</span>
+                </div>
+                <div th:if="${booking.paymentMethod}" style="text-align: center; margin-top: 10px;">
+                    <small>Payment Method: <span th:text="${booking.paymentMethod}">Cash</span></small>
+                </div>
+            </div>
+            
+            <!-- QR Code Placeholder -->
+            <div class="qr-code">
+                <h3>📱 Digital Ticket</h3>
+                <p>Show this email or booking reference at the venue</p>
+                <div style="border: 2px dashed #ccc; padding: 40px; margin: 15px 0;">
+                    <strong th:text="${booking.bookingReference}">BK123456789</strong>
+                    <br><small>Booking Reference</small>
+                </div>
+            </div>
+            
+            <!-- Important Information -->
+            <div class="important-info">
+                <h3>📋 Important Information</h3>
+                <ul>
+                    <li>Please arrive <strong>30 minutes</strong> before the show time</li>
+                    <li>Bring a valid ID for verification</li>
+                    <li>Outside food and beverages are not permitted</li>
+                    <li>Mobile phones should be switched off during the show</li>
+                    <li>This booking cannot be cancelled or refunded</li>
+                </ul>
+            </div>
+            
+            <!-- Special Requests -->
+            <div th:if="${booking.specialRequests}" class="important-info">
+                <h3>📝 Your Special Requests</h3>
+                <p th:text="${booking.specialRequests}">Special requests</p>
+            </div>
+            
+            <p style="margin-top: 30px;">
+                We hope you enjoy the show! If you have any questions, please don't hesitate to contact us.
+            </p>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <h3 th:text="${cinemaName}">Rawr Cinema</h3>
+            <div class="contact-info">
+                <p>📍 <span th:text="${cinemaAddress}">Cinema Address</span></p>
+                <p>📞 <span th:text="${cinemaPhone}">Phone Number</span></p>
+                <p>✉️ <span th:text="${cinemaEmail}">Email</span></p>
+                <p>🌐 <a th:href="${cinemaWebsite}" th:text="${cinemaWebsite}" style="color: white;">Website</a></p>
+            </div>
+            <div class="social-links">
+                <a href="#">Facebook</a> | 
+                <a href="#">Twitter</a> | 
+                <a href="#">Instagram</a>
+            </div>
+            <p style="margin-top: 20px; font-size: 12px; opacity: 0.7;">
+                This is an automated email. Please do not reply to this message.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Cancelled</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #f4f4f4;
+        }
+        .email-container {
+            background-color: #ffffff;
+            margin: 20px auto;
+            padding: 0;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #dc3545 0%, #6c757d 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .content {
+            padding: 30px 20px;
+        }
+        .booking-ref {
+            background-color: #dc3545;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .cancellation-info {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .footer {
+            background-color: #6c757d;
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="email-container">
+        <div class="header">
+            <h1>❌ Booking Cancelled</h1>
+            <div th:text="${cinemaName}">Rawr Cinema</div>
+        </div>
+        
+        <div class="content">
+            <p>Dear <strong th:text="${booking.customerName}">Customer</strong>,</p>
+            <p>We regret to inform you that your booking has been cancelled.</p>
+            
+            <div class="booking-ref">
+                <h2 th:text="${booking.bookingReference}">BK123456789</h2>
+                <p>Cancelled Booking Reference</p>
+            </div>
+            
+            <div class="cancellation-info">
+                <h3>📋 Booking Details</h3>
+                <p><strong>Movie:</strong> <span th:text="${booking.show.movie.title}">Movie Title</span></p>
+                <p><strong>Show Date:</strong> <span th:text="${formattedShowDate}">Date</span></p>
+                <p><strong>Show Time:</strong> <span th:text="${formattedStartTime}">Time</span></p>
+                <p><strong>Hall:</strong> <span th:text="${booking.show.cinemaHall.name}">Hall</span></p>
+                <p><strong>Amount:</strong> $<span th:text="${booking.totalAmount}">25.00</span></p>
+                
+                <hr>
+                <p><strong>Cancellation Reason:</strong></p>
+                <p th:text="${reason}">Cancellation reason</p>
+            </div>
+            
+            <p>If you have any questions or concerns, please contact our customer service team.</p>
+            <p>We apologize for any inconvenience caused and look forward to serving you again.</p>
+        </div>
+        
+        <div class="footer">
+            <h3 th:text="${cinemaName}">Rawr Cinema</h3>
+            <p>📞 <span th:text="${cinemaPhone}">Phone</span> | ✉️ <span th:text="${cinemaEmail}">Email</span></p>
+        </div>
+    </div>
+</body>
+</html>

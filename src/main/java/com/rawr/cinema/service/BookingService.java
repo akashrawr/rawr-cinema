@@ -28,7 +28,10 @@ public class BookingService {
     private BookingItemRepository bookingItemRepository;
     
     @Autowired
-    private ShowService showService; // Add this injection
+    private ShowService showService; 
+    
+    @Autowired
+    private EmailService emailService;
     
     public List<Booking> getAllBookings() {
         return bookingRepository.findAllByOrderByCreatedAtDesc();
@@ -112,7 +115,17 @@ public class BookingService {
         
         // Update show available seats
         show.setAvailableSeats(show.getAvailableSeats() - numberOfSeats);
-        showService.updateShow(show.getId(), show); // Use ShowService to save
+        showService.updateShow(show.getId(), show);
+        
+        // Send booking confirmation email
+        try {
+            emailService.sendBookingConfirmation(savedBooking);
+            System.out.println("✅ Booking confirmation email sent to: " + savedBooking.getEmail());
+        } catch (Exception e) {
+            System.err.println("❌ Failed to send booking confirmation email: " + e.getMessage());
+            e.printStackTrace();
+            // Don't throw exception here as booking was successful
+        }
         
         return savedBooking;
     }
@@ -144,7 +157,17 @@ public class BookingService {
         }
         
         booking.setStatus(Booking.BookingStatus.CONFIRMED);
-        bookingRepository.save(booking);
+        Booking confirmedBooking = bookingRepository.save(booking);
+        
+        // Send confirmation email when admin confirms booking
+        try {
+            emailService.sendBookingConfirmation(confirmedBooking);
+            System.out.println("✅ Booking confirmation email sent for booking: " + confirmedBooking.getBookingReference());
+        } catch (Exception e) {
+            System.err.println("❌ Failed to send confirmation email: " + e.getMessage());
+            e.printStackTrace();
+            // Don't throw exception as confirmation was successful
+        }
     }
     
     public void cancelBooking(Long bookingId, String reason) throws Exception {
@@ -163,8 +186,18 @@ public class BookingService {
         show.setAvailableSeats(show.getAvailableSeats() + seatsToReturn);
         
         // Save booking and show
-        bookingRepository.save(booking);
+        Booking cancelledBooking = bookingRepository.save(booking);
         showService.updateShow(show.getId(), show);
+        
+        // Send cancellation email
+        try {
+            emailService.sendBookingCancellation(cancelledBooking, reason != null ? reason : "Cancelled by admin");
+            System.out.println("✅ Booking cancellation email sent for booking: " + cancelledBooking.getBookingReference());
+        } catch (Exception e) {
+            System.err.println("❌ Failed to send cancellation email: " + e.getMessage());
+            e.printStackTrace();
+            // Don't throw exception as cancellation was successful
+        }
     }
     
     private String generateBookingReference() {
