@@ -42,7 +42,7 @@
     </nav>
     
     <div class="container mx-auto px-4 py-8">
-        <div class="max-w-4xl mx-auto">
+        <div class="max-w-6xl mx-auto">
             <!-- Success/Error Messages -->
             <div th:if="${success}" class="mb-4 p-3 border border-green-500 rounded bg-green-900 bg-opacity-20">
                 <p class="text-green-400 text-sm" th:text="${success}"></p>
@@ -51,42 +51,34 @@
                 <p class="text-primary-red text-sm" th:text="${error}"></p>
             </div>
             
-            <div class="border border-primary-blue rounded-lg bg-primary-blue bg-opacity-10 p-8">
-                <form th:action="@{/admin/bookings/create}" method="post" th:object="${booking}" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Left Column: Booking Form -->
+                <div class="border border-primary-blue rounded-lg bg-primary-blue bg-opacity-10 p-6">
+                    <h2 class="text-2xl font-bold text-primary-white mb-6">Booking Details</h2>
                     
-                    <!-- Show Selection -->
-                    <div>
-                        <h3 class="text-lg font-semibold text-primary-white mb-4">Show Selection</h3>
-                        <div class="grid grid-cols-1 gap-4">
-                            <div>
-                                <label for="showSelect" class="block text-sm font-medium text-primary-white mb-2">Select Show *</label>
-                                <select id="showSelect" 
-                                        name="showId"
-                                        required
-                                        onchange="updateShowInfo()"
-                                        class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
-                                    <option value="">Select a show</option>
-                                    <option th:each="show : ${shows}" 
-                                            th:value="${show.id}" 
-                                            th:data-movie="${show.movie.title}"
-                                            th:data-hall="${show.cinemaHall.name}"
-                                            th:data-date="${show.showDate}"
-                                            th:data-start-time="${show.startTime}"
-                                            th:data-end-time="${show.endTime}"
-                                            th:data-price="${show.ticketPrice}"
-                                            th:data-available-seats="${show.availableSeats}"
-                                            th:text="${show.movie.title + ' - ' + show.cinemaHall.name + ' - ' + #temporals.format(show.showDate, 'MMM dd') + ' ' + #temporals.format(show.startTime, 'HH:mm')}">
-                                        Movie - Hall - Date Time
-                                    </option>
-                                </select>
-                                <p class="text-gray-400 text-sm mt-1">Choose the show for this booking</p>
-                            </div>
+                    <form th:action="@{/admin/bookings/create}" method="post" th:object="${booking}" id="bookingForm" class="space-y-6">
+                        
+                        <!-- Show Selection -->
+                        <div>
+                            <label for="showSelect" class="block text-sm font-medium text-primary-white mb-2">Select Show *</label>
+                            <select id="showSelect" 
+                                    name="showId"
+                                    required
+                                    onchange="loadShowSeats()"
+                                    class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
+                                <option value="">Select a show</option>
+                                <option th:each="show : ${shows}" 
+                                        th:value="${show.id}" 
+                                        th:text="${show.movie.title + ' - ' + show.cinemaHall.name + ' - ' + #temporals.format(show.showDate, 'MMM dd') + ' ' + #temporals.format(show.startTime, 'HH:mm')}">
+                                    Movie - Hall - Date Time
+                                </option>
+                            </select>
                         </div>
                         
                         <!-- Show Info Display -->
-                        <div id="showInfo" class="mt-4 p-4 bg-primary-black bg-opacity-20 rounded-lg border border-primary-blue" style="display: none;">
+                        <div id="showInfo" class="p-4 bg-primary-black bg-opacity-20 rounded-lg border border-primary-blue" style="display: none;">
                             <h4 class="text-primary-white font-semibold mb-2">Show Details</h4>
-                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                                 <div>
                                     <p class="text-gray-400">Movie</p>
                                     <p id="showMovie" class="text-primary-white font-medium">-</p>
@@ -100,113 +92,139 @@
                                     <p id="showDateTime" class="text-primary-white font-medium">-</p>
                                 </div>
                                 <div>
-                                    <p class="text-gray-400">Available Seats</p>
-                                    <p id="showAvailableSeats" class="text-primary-white font-medium">-</p>
+                                    <p class="text-gray-400">Price per Seat</p>
+                                    <p id="showPrice" class="text-primary-white font-medium">-</p>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                    
-                    <!-- Booking Details -->
-                    <div class="border-t border-primary-blue pt-6">
-                        <h3 class="text-lg font-semibold text-primary-white mb-4">Booking Details</h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label for="numberOfSeats" class="block text-sm font-medium text-primary-white mb-2">Number of Seats *</label>
-                                <input type="number" 
-                                       id="numberOfSeats" 
-                                       name="numberOfSeats"
-                                       required
-                                       min="1"
-                                       max="10"
-                                       value="1"
-                                       onchange="calculateTotal()"
-                                       class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
-                                <p class="text-gray-400 text-sm mt-1">Maximum 10 seats per booking</p>
+
+                        <!-- Selected Seats Display -->
+                        <div id="selectedSeatsInfo" style="display: none;" class="p-4 bg-green-900 bg-opacity-20 rounded-lg border border-green-600">
+                            <h4 class="text-green-400 font-semibold mb-2">Selected Seats</h4>
+                            <div class="flex flex-wrap gap-2 mb-3" id="selectedSeatsList">
+                                <!-- Selected seats will appear here -->
                             </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-primary-white mb-2">Total Amount</label>
-                                <div class="px-3 py-2 border border-primary-blue rounded-md bg-gray-800 text-gray-300">
-                                    <span class="text-lg font-bold text-primary-red">$</span><span id="totalAmount" class="text-lg font-bold text-primary-red">0.00</span>
+                            <div class="text-sm text-green-300">
+                                <span id="seatCount">0</span> seats selected - Total: $<span id="totalAmount">0.00</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Hidden input for selected seats -->
+                        <input type="hidden" id="selectedSeats" name="selectedSeats" value="">
+                        <input type="hidden" id="numberOfSeats" name="numberOfSeats" value="0">
+                        
+                        <!-- Customer Information -->
+                        <div class="border-t border-primary-blue pt-6">
+                            <h3 class="text-lg font-semibold text-primary-white mb-4">Customer Information</h3>
+                            <div class="grid grid-cols-1 gap-4">
+                                <div>
+                                    <label for="customerName" class="block text-sm font-medium text-primary-white mb-2">Full Name *</label>
+                                    <input type="text" 
+                                           id="customerName" 
+                                           th:field="*{customerName}"
+                                           required
+                                           class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                                           placeholder="Enter customer's full name">
                                 </div>
-                                <p class="text-gray-400 text-sm mt-1">Calculated automatically</p>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Customer Information -->
-                    <div class="border-t border-primary-blue pt-6">
-                        <h3 class="text-lg font-semibold text-primary-white mb-4">Customer Information</h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label for="customerName" class="block text-sm font-medium text-primary-white mb-2">Full Name *</label>
-                                <input type="text" 
-                                       id="customerName" 
-                                       th:field="*{customerName}"
-                                       required
-                                       class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
-                                       placeholder="Enter customer's full name">
-                            </div>
-                            
-                            <div>
-                                <label for="email" class="block text-sm font-medium text-primary-white mb-2">Email Address *</label>
-                                <input type="email" 
-                                       id="email" 
-                                       th:field="*{email}"
-                                       required
-                                       class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
-                                       placeholder="customer@example.com">
-                            </div>
-                        </div>
-                        
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                            <div>
-                                <label for="phone" class="block text-sm font-medium text-primary-white mb-2">Phone Number *</label>
-                                <input type="tel" 
-                                       id="phone" 
-                                       th:field="*{phone}"
-                                       required
-                                       class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
-                                       placeholder="+1234567890">
-                            </div>
-                            
-                            <div>
-                                <label for="paymentMethod" class="block text-sm font-medium text-primary-white mb-2">Payment Method</label>
-                                <select id="paymentMethod" 
-                                        th:field="*{paymentMethod}"
-                                        class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
-                                    <option value="">Select payment method</option>
-                                    <option value="CASH">Cash</option>
-                                    <option value="CARD">Credit/Debit Card</option>
-                                    <option value="MPAISA">M-PAISA</option>
-                                </select>
+                                
+                                <div>
+                                    <label for="email" class="block text-sm font-medium text-primary-white mb-2">Email Address *</label>
+                                    <input type="email" 
+                                           id="email" 
+                                           th:field="*{email}"
+                                           required
+                                           class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                                           placeholder="customer@example.com">
+                                </div>
+                                
+                                <div>
+                                    <label for="phone" class="block text-sm font-medium text-primary-white mb-2">Phone Number *</label>
+                                    <input type="tel" 
+                                           id="phone" 
+                                           th:field="*{phone}"
+                                           required
+                                           class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                                           placeholder="+679 123 4567">
+                                </div>
+                                
+                                <div>
+                                    <label for="paymentMethod" class="block text-sm font-medium text-primary-white mb-2">Payment Method</label>
+                                    <select id="paymentMethod" 
+                                            th:field="*{paymentMethod}"
+                                            class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
+                                        <option value="">Select payment method</option>
+                                        <option value="CASH">Cash</option>
+                                        <option value="CARD">Credit/Debit Card</option>
+                                        <option value="M-PAISA">M-PAISA</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label for="specialRequests" class="block text-sm font-medium text-primary-white mb-2">Special Requests</label>
+                                    <textarea id="specialRequests" 
+                                              th:field="*{specialRequests}"
+                                              rows="3"
+                                              class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                                              placeholder="Any special requests or notes (optional)"></textarea>
+                                </div>
                             </div>
                         </div>
                         
-                        <div class="mt-4">
-                            <label for="specialRequests" class="block text-sm font-medium text-primary-white mb-2">Special Requests</label>
-                            <textarea id="specialRequests" 
-                                      th:field="*{specialRequests}"
-                                      rows="3"
-                                      class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
-                                      placeholder="Any special requests or notes (optional)"></textarea>
+                        <!-- Form Actions -->
+                        <div class="flex space-x-4 pt-6">
+                            <button type="submit" 
+                                    id="submitBtn"
+                                    disabled
+                                    class="flex-1 bg-gray-600 text-primary-white font-semibold py-3 px-6 rounded-md border border-gray-600 transition duration-200 focus:outline-none focus:ring-2 focus:ring-primary-red focus:ring-opacity-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                                Create Booking
+                            </button>
+                            <a href="/admin/bookings" 
+                               class="flex-1 bg-gray-600 hover:bg-gray-700 text-primary-white font-semibold py-3 px-6 rounded-md border border-gray-600 transition duration-200 text-center">
+                                Cancel
+                            </a>
                         </div>
+                    </form>
+                </div>
+                
+                <!-- Right Column: Seat Selection -->
+                <div class="border border-primary-blue rounded-lg bg-primary-blue bg-opacity-10 p-6">
+                    <h2 class="text-2xl font-bold text-primary-white mb-6">Seat Selection</h2>
+                    
+                    <div id="seatSelectionArea" class="text-center text-gray-400">
+                        <p>Please select a show to view available seats</p>
                     </div>
                     
-                    <!-- Form Actions -->
-                    <div class="flex space-x-4 pt-6">
-                        <button type="submit" 
-                                id="submitBtn"
-                                class="flex-1 bg-primary-red hover:bg-primary-dark-red text-primary-white font-semibold py-3 px-6 rounded-md border border-primary-red transition duration-200 focus:outline-none focus:ring-2 focus:ring-primary-red focus:ring-opacity-50">
-                            Create Booking
-                        </button>
-                        <a href="/admin/bookings" 
-                           class="flex-1 bg-gray-600 hover:bg-gray-700 text-primary-white font-semibold py-3 px-6 rounded-md border border-gray-600 transition duration-200 text-center">
-                            Cancel
-                        </a>
+                    <!-- Seating Layout Container -->
+                    <div id="seatingLayout" style="display: none;" class="bg-primary-black bg-opacity-30 p-6 rounded-lg">
+                        <!-- Screen -->
+                        <div class="text-center mb-6">
+                            <div class="inline-block bg-primary-blue px-8 py-2 rounded text-primary-white font-semibold">
+                                SCREEN
+                            </div>
+                        </div>
+                        
+                        <!-- Seats Grid -->
+                        <div class="max-w-2xl mx-auto" id="seatsGrid">
+                            <!-- Seats will be generated dynamically -->
+                        </div>
+                        
+                        <!-- Legend -->
+                        <div class="flex justify-center mt-6 space-x-6">
+                            <div class="flex items-center space-x-2">
+                                <div class="w-4 h-4 bg-primary-blue rounded-sm border border-primary-blue"></div>
+                                <span class="text-gray-300 text-sm">Available</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-4 h-4 bg-primary-red rounded-sm border border-primary-red"></div>
+                                <span class="text-gray-300 text-sm">Occupied</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-4 h-4 bg-green-600 rounded-sm border border-green-600"></div>
+                                <span class="text-gray-300 text-sm">Selected</span>
+                            </div>
+                        </div>
                     </div>
-                </form>
+                </div>
             </div>
         </div>
     </div>
@@ -214,52 +232,167 @@
     <!-- JavaScript -->
     <script>
         let currentShow = null;
+        let selectedSeats = [];
+        let bookedSeats = [];
+        let ticketPrice = 0;
         
-        function updateShowInfo() {
+        async function loadShowSeats() {
             const showSelect = document.getElementById('showSelect');
-            const showInfo = document.getElementById('showInfo');
-            const selectedOption = showSelect.options[showSelect.selectedIndex];
+            const showId = showSelect.value;
             
-            if (showSelect.value && selectedOption) {
-                currentShow = {
-                    id: showSelect.value,
-                    movie: selectedOption.dataset.movie,
-                    hall: selectedOption.dataset.hall,
-                    date: selectedOption.dataset.date,
-                    startTime: selectedOption.dataset.startTime,
-                    endTime: selectedOption.dataset.endTime,
-                    price: parseFloat(selectedOption.dataset.price),
-                    availableSeats: parseInt(selectedOption.dataset.availableSeats)
-                };
+            if (!showId) {
+                hideSeatingLayout();
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/admin/bookings/show/${showId}/seats`);
+                const data = await response.json();
                 
-                document.getElementById('showMovie').textContent = currentShow.movie;
-                document.getElementById('showHall').textContent = currentShow.hall;
-                document.getElementById('showDateTime').textContent = formatDateTime(currentShow.date, currentShow.startTime);
-                document.getElementById('showAvailableSeats').textContent = currentShow.availableSeats + ' seats';
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    return;
+                }
                 
-                showInfo.style.display = 'block';
+                currentShow = data.show;
+                bookedSeats = data.bookedSeats || [];
+                ticketPrice = data.ticketPrice;
                 
-                // Update max seats
-                const numberOfSeatsInput = document.getElementById('numberOfSeats');
-                numberOfSeatsInput.max = Math.min(10, currentShow.availableSeats);
+                // Update show info
+                updateShowInfo(data);
                 
-                calculateTotal();
-            } else {
-                showInfo.style.display = 'none';
-                currentShow = null;
+                // Generate seating layout
+                generateSeatingLayout(data.hall);
+                
+                // Reset selections
+                selectedSeats = [];
+                updateSelectedSeatsDisplay();
+                
+            } catch (error) {
+                console.error('Error loading seats:', error);
+                alert('Failed to load seating information');
             }
         }
         
-        function calculateTotal() {
-            const numberOfSeats = parseInt(document.getElementById('numberOfSeats').value) || 0;
-            const totalAmountElement = document.getElementById('totalAmount');
+        function updateShowInfo(data) {
+            const showInfo = document.getElementById('showInfo');
+            document.getElementById('showMovie').textContent = data.show.movie.title;
+            document.getElementById('showHall').textContent = data.hall.name;
+            document.getElementById('showDateTime').textContent = formatDateTime(data.show.showDate, data.show.startTime);
+            document.getElementById('showPrice').textContent = '$' + data.ticketPrice;
+            showInfo.style.display = 'block';
+        }
+        
+        function generateSeatingLayout(hall) {
+            const seatsGrid = document.getElementById('seatsGrid');
+            seatsGrid.innerHTML = '';
             
-            if (currentShow && numberOfSeats > 0) {
-                const total = (currentShow.price * numberOfSeats).toFixed(2);
-                totalAmountElement.textContent = total;
-            } else {
-                totalAmountElement.textContent = '0.00';
+            // Generate seats based on hall layout
+            for (let row = 1; row <= hall.rowsCount; row++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex justify-center mb-2';
+                
+                const rowContainer = document.createElement('div');
+                rowContainer.className = 'flex items-center';
+                
+                // Row label
+                const rowLabel = document.createElement('span');
+                rowLabel.className = 'text-gray-400 text-sm w-8 text-center';
+                rowLabel.textContent = String.fromCharCode(64 + row); // A, B, C...
+                rowContainer.appendChild(rowLabel);
+                
+                // Seats in row
+                for (let seatNum = 1; seatNum <= hall.seatsPerRow; seatNum++) {
+                    const seatId = String.fromCharCode(64 + row) + seatNum;
+                    const seatDiv = document.createElement('div');
+                    seatDiv.className = 'mx-0.5 cursor-pointer';
+                    
+                    const seat = document.createElement('div');
+                    seat.className = 'w-6 h-6 rounded-sm border transition-all duration-200 hover:scale-110';
+                    seat.setAttribute('data-seat', seatId);
+                    seat.setAttribute('title', 'Seat ' + seatId);
+                    
+                    // Determine seat status
+                    if (bookedSeats.includes(seatId)) {
+                        seat.className += ' bg-primary-red border-primary-red cursor-not-allowed';
+                        seat.setAttribute('title', 'Seat ' + seatId + ' (Occupied)');
+                    } else {
+                        seat.className += ' bg-primary-blue border-primary-blue hover:bg-blue-400';
+                        seat.addEventListener('click', () => toggleSeat(seatId, seat));
+                    }
+                    
+                    seatDiv.appendChild(seat);
+                    rowContainer.appendChild(seatDiv);
+                }
+                
+                rowDiv.appendChild(rowContainer);
+                seatsGrid.appendChild(rowDiv);
             }
+            
+            document.getElementById('seatingLayout').style.display = 'block';
+            document.getElementById('seatSelectionArea').style.display = 'none';
+        }
+        
+        function toggleSeat(seatId, seatElement) {
+            if (selectedSeats.includes(seatId)) {
+                // Deselect seat
+                selectedSeats = selectedSeats.filter(s => s !== seatId);
+                seatElement.className = seatElement.className.replace('bg-green-600 border-green-600', 'bg-primary-blue border-primary-blue');
+            } else {
+                // Select seat (limit to 10 seats)
+                if (selectedSeats.length >= 10) {
+                    alert('Maximum 10 seats can be selected per booking');
+                    return;
+                }
+                selectedSeats.push(seatId);
+                seatElement.className = seatElement.className.replace('bg-primary-blue border-primary-blue', 'bg-green-600 border-green-600');
+            }
+            
+            updateSelectedSeatsDisplay();
+        }
+        
+        function updateSelectedSeatsDisplay() {
+            const selectedSeatsInfo = document.getElementById('selectedSeatsInfo');
+            const selectedSeatsList = document.getElementById('selectedSeatsList');
+            const seatCount = document.getElementById('seatCount');
+            const totalAmount = document.getElementById('totalAmount');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            if (selectedSeats.length === 0) {
+                selectedSeatsInfo.style.display = 'none';
+                submitBtn.disabled = true;
+                submitBtn.className = submitBtn.className.replace('bg-primary-red hover:bg-primary-dark-red border-primary-red', 'bg-gray-600 border-gray-600');
+            } else {
+                selectedSeatsInfo.style.display = 'block';
+                submitBtn.disabled = false;
+                submitBtn.className = submitBtn.className.replace('bg-gray-600 border-gray-600', 'bg-primary-red hover:bg-primary-dark-red border-primary-red');
+                
+                // Update seats list
+                selectedSeatsList.innerHTML = '';
+                selectedSeats.forEach(seat => {
+                    const seatTag = document.createElement('span');
+                    seatTag.className = 'bg-green-600 text-white px-2 py-1 rounded text-sm';
+                    seatTag.textContent = seat;
+                    selectedSeatsList.appendChild(seatTag);
+                });
+                
+                // Update counts and total
+                seatCount.textContent = selectedSeats.length;
+                totalAmount.textContent = (selectedSeats.length * ticketPrice).toFixed(2);
+            }
+            
+            // Update hidden form fields
+            document.getElementById('selectedSeats').value = selectedSeats.join(',');
+            document.getElementById('numberOfSeats').value = selectedSeats.length;
+        }
+        
+        function hideSeatingLayout() {
+            document.getElementById('seatingLayout').style.display = 'none';
+            document.getElementById('seatSelectionArea').style.display = 'block';
+            document.getElementById('showInfo').style.display = 'none';
+            document.getElementById('selectedSeatsInfo').style.display = 'none';
+            selectedSeats = [];
+            currentShow = null;
         }
         
         function formatDateTime(date, time) {
@@ -269,62 +402,22 @@
         }
         
         // Form validation
-        document.querySelector('form').addEventListener('submit', function(e) {
-            const showSelect = document.getElementById('showSelect');
-            const numberOfSeats = parseInt(document.getElementById('numberOfSeats').value) || 0;
+        document.getElementById('bookingForm').addEventListener('submit', function(e) {
+            if (selectedSeats.length === 0) {
+                e.preventDefault();
+                alert('Please select at least one seat');
+                return;
+            }
+            
             const customerName = document.getElementById('customerName').value.trim();
             const email = document.getElementById('email').value.trim();
             const phone = document.getElementById('phone').value.trim();
             
-            if (!showSelect.value) {
+            if (!customerName || !email || !phone) {
                 e.preventDefault();
-                alert('Please select a show');
-                showSelect.focus();
+                alert('Please fill in all required customer information');
                 return;
             }
-            
-            if (numberOfSeats <= 0) {
-                e.preventDefault();
-                alert('Please select at least 1 seat');
-                document.getElementById('numberOfSeats').focus();
-                return;
-            }
-            
-            if (currentShow && numberOfSeats > currentShow.availableSeats) {
-                e.preventDefault();
-                alert(`Only ${currentShow.availableSeats} seats are available for this show`);
-                document.getElementById('numberOfSeats').focus();
-                return;
-            }
-            
-            if (!customerName) {
-                e.preventDefault();
-                alert('Please enter customer name');
-                document.getElementById('customerName').focus();
-                return;
-            }
-            
-            if (!email) {
-                e.preventDefault();
-                alert('Please enter email address');
-                document.getElementById('email').focus();
-                return;
-            }
-            
-            if (!phone) {
-                e.preventDefault();
-                alert('Please enter phone number');
-                document.getElementById('phone').focus();
-                return;
-            }
-        });
-        
-        // Add event listeners
-        document.getElementById('numberOfSeats').addEventListener('input', calculateTotal);
-        
-        // Initialize form
-        document.addEventListener('DOMContentLoaded', function() {
-            updateShowInfo();
         });
     </script>
 </body>

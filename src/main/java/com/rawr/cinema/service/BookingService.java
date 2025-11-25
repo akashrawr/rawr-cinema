@@ -13,9 +13,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -71,82 +73,73 @@ public class BookingService {
         return bookingItemRepository.findBookedSeatsByShowId(showId);
     }
     
-    public Booking createBooking(Booking booking, Show show, Integer numberOfSeats) throws Exception {
-        // Check if show has enough available seats
-        if (show.getAvailableSeats() < numberOfSeats) {
-            throw new Exception("Not enough seats available. Only " + show.getAvailableSeats() + " seats left.");
-        }
-        
-        // Generate booking reference
-        booking.setBookingReference(generateBookingReference());
-        booking.setShow(show);
-        booking.setStatus(Booking.BookingStatus.PENDING);
-        booking.setCreatedAt(LocalDateTime.now());
-        
-        // Calculate total amount
-        BigDecimal totalAmount = show.getTicketPrice().multiply(new BigDecimal(numberOfSeats));
-        booking.setTotalAmount(totalAmount);
-        
-        // Save booking first
-        Booking savedBooking = bookingRepository.save(booking);
-        
-        // Create booking items (seats)
-        List<BookingItem> bookingItems = new ArrayList<>();
-        List<String> bookedSeats = getBookedSeatsForShow(show.getId());
-        
-        for (int i = 0; i < numberOfSeats; i++) {
-            BookingItem item = new BookingItem();
-            item.setBooking(savedBooking);
-            
-            // Generate available seat number
-            String seatNumber = generateAvailableSeatNumber(bookedSeats, i);
-            item.setSeatNumber(seatNumber);
-            item.setPrice(show.getTicketPrice());
-            item.setSeatType("REGULAR");
-            
-            // Save booking item
-            BookingItem savedItem = bookingItemRepository.save(item);
-            bookingItems.add(savedItem);
-            bookedSeats.add(seatNumber); // Add to booked list to avoid duplicates
-        }
-        
-        // Set booking items to the booking
-        savedBooking.setBookingItems(bookingItems);
-        
-        // Update show available seats
-        show.setAvailableSeats(show.getAvailableSeats() - numberOfSeats);
-        showService.updateShow(show.getId(), show);
-        
-        // Send booking confirmation email
-        try {
-            emailService.sendBookingConfirmation(savedBooking);
-            System.out.println("✅ Booking confirmation email sent to: " + savedBooking.getEmail());
-        } catch (Exception e) {
-            System.err.println("❌ Failed to send booking confirmation email: " + e.getMessage());
-            e.printStackTrace();
-            // Don't throw exception here as booking was successful
-        }
-        
-        return savedBooking;
+
+    // Update the createBooking method to accept selected seats:
+
+public Booking createBooking(Booking booking, Show show, String selectedSeatsStr) throws Exception {
+    List<String> selectedSeatsList = Arrays.asList(selectedSeatsStr.split(","));
+    int numberOfSeats = selectedSeatsList.size();
+    
+    // Check if show has enough available seats
+    if (show.getAvailableSeats() < numberOfSeats) {
+        throw new Exception("Not enough seats available. Only " + show.getAvailableSeats() + " seats left.");
     }
     
-    private String generateAvailableSeatNumber(List<String> bookedSeats, int index) {
-        // Simple seat numbering logic - you can make this more sophisticated
-        String[] rows = {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"};
-        int seatsPerRow = 10;
-        
-        for (String row : rows) {
-            for (int seatNum = 1; seatNum <= seatsPerRow; seatNum++) {
-                String seatNumber = row + seatNum;
-                if (!bookedSeats.contains(seatNumber)) {
-                    return seatNumber;
-                }
-            }
-        }
-        
-        // Fallback to simple numbering if all seats in standard layout are taken
-        return "S" + (index + 1);
+    // Check if any selected seats are already booked
+    List<String> bookedSeats = getBookedSeatsForShow(show.getId());
+    List<String> conflictingSeats = selectedSeatsList.stream()
+        .filter(bookedSeats::contains)
+        .collect(Collectors.toList());
+    
+    if (!conflictingSeats.isEmpty()) {
+        throw new Exception("The following seats are already booked: " + String.join(", ", conflictingSeats));
     }
+    
+    // Generate booking reference
+    booking.setBookingReference(generateBookingReference());
+    booking.setShow(show);
+    booking.setStatus(Booking.BookingStatus.PENDING);
+    booking.setCreatedAt(LocalDateTime.now());
+    
+    // Calculate total amount
+    BigDecimal totalAmount = show.getTicketPrice().multiply(new BigDecimal(numberOfSeats));
+    booking.setTotalAmount(totalAmount);
+    
+    // Save booking first
+    Booking savedBooking = bookingRepository.save(booking);
+    
+    // Create booking items for selected seats
+    List<BookingItem> bookingItems = new ArrayList<>();
+    
+    for (String seatNumber : selectedSeatsList) {
+        BookingItem item = new BookingItem();
+        item.setBooking(savedBooking);
+        item.setSeatNumber(seatNumber);
+        item.setPrice(show.getTicketPrice());
+        item.setSeatType("REGULAR");
+        
+        BookingItem savedItem = bookingItemRepository.save(item);
+        bookingItems.add(savedItem);
+    }
+    
+    // Set booking items to the booking
+    savedBooking.setBookingItems(bookingItems);
+    
+    // Update show available seats
+    show.setAvailableSeats(show.getAvailableSeats() - numberOfSeats);
+    showService.updateShow(show.getId(), show);
+    
+    // Send booking confirmation email
+    try {
+        emailService.sendBookingConfirmation(savedBooking);
+        System.out.println("✅ Booking confirmation email sent to: " + savedBooking.getEmail());
+    } catch (Exception e) {
+        System.err.println("❌ Failed to send booking confirmation email: " + e.getMessage());
+        e.printStackTrace();
+    }
+    
+    return savedBooking;
+}
     
     public void confirmBooking(Long bookingId) throws Exception {
         Booking booking = bookingRepository.findById(bookingId)

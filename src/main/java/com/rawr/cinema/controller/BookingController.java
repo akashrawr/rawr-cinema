@@ -10,6 +10,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Controller
@@ -76,21 +79,55 @@ public class BookingController {
         return "admin/bookings/create";
     }
     
-    @PostMapping("/create")
-    public String createBooking(@ModelAttribute Booking booking,
-                               @RequestParam Long showId,
-                               @RequestParam Integer numberOfSeats,
-                               RedirectAttributes redirectAttributes) {
-        try {
-            Show show = showService.getShowById(showId)
-                .orElseThrow(() -> new Exception("Show not found"));
-            
-            bookingService.createBooking(booking, show, numberOfSeats);
-            redirectAttributes.addFlashAttribute("success", "Booking created successfully");
-            return "redirect:/admin/bookings";
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Failed to create booking: " + e.getMessage());
+// Update the createBooking method:
+
+@PostMapping("/create")
+public String createBooking(@ModelAttribute Booking booking,
+                          @RequestParam Long showId,
+                          @RequestParam String selectedSeats,
+                          RedirectAttributes redirectAttributes) {
+    try {
+        Optional<Show> showOpt = showService.getShowById(showId);
+        if (showOpt.isEmpty()) {
+            redirectAttributes.addFlashAttribute("error", "Show not found");
             return "redirect:/admin/bookings/create";
         }
+        
+        Show show = showOpt.get();
+        Booking createdBooking = bookingService.createBooking(booking, show, selectedSeats);
+        
+        redirectAttributes.addFlashAttribute("success", 
+            "Booking created successfully! Reference: " + createdBooking.getBookingReference());
+        return "redirect:/admin/bookings";
+        
+    } catch (Exception e) {
+        redirectAttributes.addFlashAttribute("error", "Failed to create booking: " + e.getMessage());
+        return "redirect:/admin/bookings/create";
     }
+}
+
+@GetMapping("/show/{showId}/seats")
+@ResponseBody
+public Map<String, Object> getShowSeats(@PathVariable Long showId) {
+    try {
+        Optional<Show> showOpt = showService.getShowById(showId);
+        if (showOpt.isEmpty()) {
+            return Map.of("error", "Show not found");
+        }
+        
+        Show show = showOpt.get();
+        List<String> bookedSeats = bookingService.getBookedSeatsForShow(showId);
+        
+        Map<String, Object> response = new HashMap<>();
+        response.put("show", show);
+        response.put("hall", show.getCinemaHall());
+        response.put("bookedSeats", bookedSeats);
+        response.put("availableSeats", show.getAvailableSeats());
+        response.put("ticketPrice", show.getTicketPrice());
+        
+        return response;
+    } catch (Exception e) {
+        return Map.of("error", e.getMessage());
+    }
+}
 }
