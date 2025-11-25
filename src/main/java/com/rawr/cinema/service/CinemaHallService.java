@@ -14,6 +14,9 @@ public class CinemaHallService {
     @Autowired
     private CinemaHallRepository cinemaHallRepository;
     
+    @Autowired
+    private ShowService showService;
+    
     public List<CinemaHall> getAllHalls() {
         return cinemaHallRepository.findAll();
     }
@@ -65,27 +68,23 @@ public class CinemaHallService {
     }
     
     public void deleteHall(Long id) throws Exception {
-        Optional<CinemaHall> hall = cinemaHallRepository.findById(id);
-        if (hall.isEmpty()) {
+        Optional<CinemaHall> hallOptional = cinemaHallRepository.findById(id);
+        if (hallOptional.isEmpty()) {
             throw new Exception("Hall not found");
         }
         
-        // For now, just perform hard delete since we don't have Show entity yet
-        // Later when we add Show entity, we can check for existing shows and do soft delete
-        CinemaHall hallEntity = hall.get();
+        CinemaHall hall = hallOptional.get();
         
-        // TODO: When Show entity is created, add this logic:
-        // if (hallEntity has shows) {
-        //     // Soft delete - just mark as inactive
-        //     hallEntity.setIsActive(false);
-        //     cinemaHallRepository.save(hallEntity);
-        // } else {
-        //     // Hard delete if no shows
-        //     cinemaHallRepository.deleteById(id);
-        // }
-        
-        // For now, always do hard delete
-        cinemaHallRepository.deleteById(id);
+        // Check if hall has any active or upcoming shows
+        if (showService.hallHasActiveShows(id)) {
+            // Soft delete - just mark as inactive if there are active shows
+            hall.setIsActive(false);
+            cinemaHallRepository.save(hall);
+            throw new Exception("Hall has active or upcoming shows and has been deactivated instead of deleted");
+        } else {
+            // Hard delete if no active shows
+            cinemaHallRepository.deleteById(id);
+        }
     }
     
     public long getActiveHallsCount() {

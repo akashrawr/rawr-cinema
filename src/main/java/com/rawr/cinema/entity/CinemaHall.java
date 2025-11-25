@@ -37,21 +37,28 @@ public class CinemaHall {
     private HallType hallType;
     
     @Column(name = "screen_type")
-    private String screenType; // IMAX, Standard, 4DX, etc.
+    private String screenType;
     
     @Column(name = "sound_system")
-    private String soundSystem; // Dolby Atmos, DTS, etc.
+    private String soundSystem;
     
     @Column(name = "is_active")
     private Boolean isActive = true;
+    
+    @Column(name = "is_deleted")
+    private Boolean isDeleted = false;
+    
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+    
+    @Column(name = "deletion_reason")
+    private String deletionReason;
     
     @Column(name = "created_at")
     private LocalDateTime createdAt;
     
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
-    
-    // Removed the Show relationship for now - we'll add it later when we create the Show entity
     
     public enum HallType {
         STANDARD("Standard"),
@@ -78,6 +85,9 @@ public class CinemaHall {
         if (isActive == null) {
             isActive = true;
         }
+        if (isDeleted == null) {
+            isDeleted = false;
+        }
         // Calculate total seats
         if (rowsCount != null && seatsPerRow != null) {
             totalSeats = rowsCount * seatsPerRow;
@@ -91,5 +101,18 @@ public class CinemaHall {
         if (rowsCount != null && seatsPerRow != null) {
             totalSeats = rowsCount * seatsPerRow;
         }
+    }
+    
+    // Soft delete method
+    public void softDelete(String reason) {
+        this.isDeleted = true;
+        this.isActive = false;
+        this.deletedAt = LocalDateTime.now();
+        this.deletionReason = reason;
+    }
+    
+    // Helper method to check if hall is deleted
+    public boolean isDeleted() {
+        return Boolean.TRUE.equals(isDeleted);
     }
 }

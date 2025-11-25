@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${isEdit != null and isEdit} ? 'Edit Show' : 'Schedule New Show'">Schedule Show - Cinema Booking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-black': '#000000',
+                        'primary-blue': '#163756',
+                        'primary-red': '#b50101',
+                        'primary-dark-red': '#471212',
+                        'primary-white': '#ffffff'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-primary-black text-primary-white min-h-screen">
+    <!-- Navigation Header -->
+    <nav class="bg-primary-blue border-b border-primary-blue">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <h1 class="text-2xl font-bold text-primary-white" th:text="${isEdit != null and isEdit} ? 'Edit Show' : 'Schedule New Show'">Schedule New Show</h1>
+                <div class="flex items-center space-x-4">
+                    <a href="/admin/shows" class="text-primary-white hover:text-gray-300 transition duration-200 border-b border-primary-white hover:border-gray-300">
+                        Back to Shows
+                    </a>
+                    <form th:action="@{/logout}" method="post" class="inline">
+                        <button type="submit" class="bg-primary-red hover:bg-primary-dark-red px-4 py-2 rounded border border-primary-red transition duration-200">
+                            Logout
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-4xl mx-auto">
+            <div class="border border-primary-blue rounded-lg bg-primary-blue bg-opacity-10 p-8">
+                <form th:action="@{/admin/shows/save}" method="post" th:object="${show}" class="space-y-6">
+                    <!-- Hidden fields for edit mode -->
+                    <div th:if="${isEdit != null and isEdit}">
+                        <input type="hidden" th:field="*{id}">
+                        <input type="hidden" th:field="*{createdAt}">
+                        <input type="hidden" th:field="*{availableSeats}">
+                        <input type="hidden" name="isEdit" value="true">
+                    </div>
+                    
+                    <!-- Hidden field to ensure availableSeats is always submitted -->
+                    <input type="hidden" name="availableSeats" id="hiddenAvailableSeats" th:value="${show.availableSeats}">
+                    
+                    <!-- Movie and Hall Selection -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="movieSelect" class="block text-sm font-medium text-primary-white mb-2">Movie *</label>
+                            <select id="movieSelect" 
+                                    name="movie.id"
+                                    required
+                                    onchange="updateMovieInfo()"
+                                    class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
+                                <option value="">Select Movie</option>
+                                <option th:each="movie : ${movies}" 
+                                        th:value="${movie.id}" 
+                                        th:text="${movie.title}"
+                                        th:data-runtime="${movie.runtimeMinutes}"
+                                        th:data-genre="${movie.genre}"
+                                        th:data-rating="${movie.rating}"
+                                        th:selected="${show.movie != null and show.movie.id == movie.id}">Movie Title</option>
+                            </select>
+                            <p class="text-gray-400 text-sm mt-1">Choose the movie to schedule</p>
+                        </div>
+                        
+                        <div>
+                            <label for="cinemaHallSelect" class="block text-sm font-medium text-primary-white mb-2">Cinema Hall *</label>
+                            <select id="cinemaHallSelect" 
+                                    name="cinemaHall.id"
+                                    required
+                                    onchange="updateHallInfo()"
+                                    class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
+                                <option value="">Select Hall</option>
+                                <option th:each="hall : ${halls}" 
+                                        th:value="${hall.id}" 
+                                        th:text="${hall.name + ' (' + hall.totalSeats + ' seats)'}"
+                                        th:data-capacity="${hall.totalSeats}"
+                                        th:data-type="${hall.hallType}"
+                                        th:selected="${show.cinemaHall != null and show.cinemaHall.id == hall.id}">Hall Name</option>
+                            </select>
+                            <p class="text-gray-400 text-sm mt-1">Select the cinema hall</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Show Date and Time -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="showDate" class="block text-sm font-medium text-primary-white mb-2">Show Date *</label>
+                            <input type="date" 
+                                   id="showDate" 
+                                   th:field="*{showDate}"
+                                   required
+                                   th:min="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}"
+                                   class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
+                            <p class="text-gray-400 text-sm mt-1">Select show date</p>
+                        </div>
+                        
+                        <div>
+                            <label for="startTime" class="block text-sm font-medium text-primary-white mb-2">Start Time *</label>
+                            <input type="time" 
+                                   id="startTime" 
+                                   th:field="*{startTime}"
+                                   required
+                                   onchange="calculateEndTime()"
+                                   class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
+                            <p class="text-gray-400 text-sm mt-1">Show start time</p>
+                        </div>
+                        
+                        <div>
+                            <label for="endTime" class="block text-sm font-medium text-primary-white mb-2">End Time</label>
+                            <input type="time" 
+                                   id="endTime" 
+                                   th:field="*{endTime}"
+                                   readonly
+                                   class="w-full px-3 py-2 border border-primary-blue rounded-md bg-gray-800 text-gray-300 focus:outline-none">
+                            <p class="text-gray-400 text-sm mt-1">Calculated automatically based on movie runtime</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Pricing Information -->
+                    <div class="border-t border-primary-blue pt-6">
+                        <h3 class="text-lg font-semibold text-primary-white mb-4">Pricing Information</h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="basePrice" class="block text-sm font-medium text-primary-white mb-2">Base Price ($) *</label>
+                                <input type="number" 
+                                       id="basePrice" 
+                                       th:field="*{basePrice}"
+                                       required
+                                       min="0"
+                                       step="0.01"
+                                       onchange="updateTicketPrice()"
+                                       class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                                       placeholder="15.00">
+                                <p class="text-gray-400 text-sm mt-1">Standard ticket price before discounts</p>
+                            </div>
+                            
+                            <div>
+                                <label for="ticketPrice" class="block text-sm font-medium text-primary-white mb-2">Selling Price ($) *</label>
+                                <input type="number" 
+                                       id="ticketPrice" 
+                                       th:field="*{ticketPrice}"
+                                       required
+                                       min="0"
+                                       step="0.01"
+                                       onchange="calculateDiscount()"
+                                       class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                                       placeholder="12.50">
+                                <p class="text-gray-400 text-sm mt-1">Actual selling price to customers</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Discount Display -->
+                        <div class="mt-4">
+                            <div id="discountInfo" class="bg-primary-black bg-opacity-20 p-3 rounded border border-primary-blue" style="display: none;">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-300">Price Difference:</span>
+                                    <span id="discountAmount" class="text-green-400 font-semibold">$0.00 (0%)</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Available Seats -->
+                        <div class="mt-4">
+                            <label for="availableSeats" class="block text-sm font-medium text-primary-white mb-2">Available Seats</label>
+                            <input type="number" 
+                                   id="availableSeats" 
+                                   th:field="*{availableSeats}"
+                                   readonly
+                                   class="w-full px-3 py-2 border border-primary-blue rounded-md bg-gray-800 text-gray-300 focus:outline-none">
+                            <p class="text-gray-400 text-sm mt-1">Set automatically based on hall capacity</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Show Status -->
+                    <div>
+                        <label for="isActive" class="block text-sm font-medium text-primary-white mb-2">Status</label>
+                        <select id="isActive" 
+                                th:field="*{isActive}"
+                                class="w-full px-3 py-2 border border-primary-blue rounded-md bg-primary-black text-primary-white focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent">
+                            <option th:value="true" th:selected="${show.isActive == null or show.isActive}">Active</option>
+                            <option th:value="false" th:selected="${show.isActive != null and !show.isActive}">Inactive</option>
+                        </select>
+                        <p class="text-gray-400 text-sm mt-1">Set show availability status</p>
+                    </div>
+                    
+                    <!-- Hall Info Display -->
+                    <div id="hallInfo" class="border-t border-primary-blue pt-6" style="display: none;">
+                        <h3 class="text-lg font-semibold text-primary-white mb-4">Hall Information</h3>
+                        <div class="bg-primary-black bg-opacity-20 p-4 rounded-lg">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <p class="text-gray-400 text-sm">Hall Type</p>
+                                    <p id="hallType" class="text-primary-white font-semibold">-</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400 text-sm">Total Seats</p>
+                                    <p id="hallCapacity" class="text-primary-white font-semibold">-</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400 text-sm">Available Seats</p>
+                                    <p id="hallAvailableSeats" class="text-primary-white font-semibold">-</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Movie Info Display -->
+                    <div id="movieInfo" class="border-t border-primary-blue pt-6" style="display: none;">
+                        <h3 class="text-lg font-semibold text-primary-white mb-4">Movie Information</h3>
+                        <div class="bg-primary-black bg-opacity-20 p-4 rounded-lg">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <p class="text-gray-400 text-sm">Runtime</p>
+                                    <p id="movieRuntime" class="text-primary-white font-semibold">-</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400 text-sm">Genre</p>
+                                    <p id="movieGenre" class="text-primary-white font-semibold">-</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400 text-sm">Rating</p>
+                                    <p id="movieRating" class="text-primary-white font-semibold">-</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Form Actions -->
+                    <div class="flex space-x-4 pt-6">
+                        <button type="submit" 
+                                id="submitBtn"
+                                class="flex-1 bg-primary-red hover:bg-primary-dark-red text-primary-white font-semibold py-3 px-6 rounded-md border border-primary-red transition duration-200 focus:outline-none focus:ring-2 focus:ring-primary-red focus:ring-opacity-50">
+                            <span th:text="${isEdit != null and isEdit} ? 'Update Show' : 'Schedule Show'">Schedule Show</span>
+                        </button>
+                        <a href="/admin/shows" 
+                           class="flex-1 bg-gray-600 hover:bg-gray-700 text-primary-white font-semibold py-3 px-6 rounded-md border border-gray-600 transition duration-200 text-center">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="display: none;">
+        <div class="bg-primary-blue p-6 rounded-lg border border-primary-blue">
+            <div class="flex items-center space-x-3">
+                <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-white"></div>
+                <span class="text-primary-white">Creating show...</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- JavaScript for form interactions -->
+    <script>
+        // Store movie data for quick access
+        const movieData = {};
+        
+        // Populate movie data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const movieSelect = document.getElementById('movieSelect');
+            Array.from(movieSelect.options).forEach(option => {
+                if (option.value) {
+                    movieData[option.value] = {
+                        runtime: parseInt(option.dataset.runtime) || 120,
+                        title: option.text,
+                        genre: option.dataset.genre || '-',
+                        rating: option.dataset.rating || '-'
+                    };
+                }
+            });
+            
+            // Initialize form on page load
+            calculateEndTime();
+            updateHallInfo();
+            updateMovieInfo();
+            calculateDiscount();
+        });
+        
+        function updateMovieInfo() {
+            const movieSelect = document.getElementById('movieSelect');
+            const selectedMovie = movieSelect.value;
+            const movieInfo = document.getElementById('movieInfo');
+            
+            if (selectedMovie && movieData[selectedMovie]) {
+                const movie = movieData[selectedMovie];
+                document.getElementById('movieRuntime').textContent = movie.runtime + ' minutes';
+                document.getElementById('movieGenre').textContent = movie.genre;
+                document.getElementById('movieRating').textContent = movie.rating;
+                movieInfo.style.display = 'block';
+                calculateEndTime();
+            } else {
+                movieInfo.style.display = 'none';
+            }
+        }
+        
+        function updateHallInfo() {
+            const hallSelect = document.getElementById('cinemaHallSelect');
+            const availableSeatsInput = document.getElementById('availableSeats');
+            const hiddenAvailableSeats = document.getElementById('hiddenAvailableSeats');
+            const hallInfo = document.getElementById('hallInfo');
+            
+            if (hallSelect.value) {
+                const selectedOption = hallSelect.options[hallSelect.selectedIndex];
+                const capacity = parseInt(selectedOption.dataset.capacity) || 0;
+                const hallType = selectedOption.dataset.type || 'Standard';
+                
+                // Update all seat-related fields
+                availableSeatsInput.value = capacity;
+                if (hiddenAvailableSeats) {
+                    hiddenAvailableSeats.value = capacity;
+                }
+                
+                // Update hall info display
+                document.getElementById('hallType').textContent = hallType;
+                document.getElementById('hallCapacity').textContent = capacity + ' seats';
+                document.getElementById('hallAvailableSeats').textContent = capacity + ' seats';
+                hallInfo.style.display = 'block';
+                
+                console.log('Hall updated:', {
+                    hallId: hallSelect.value,
+                    capacity: capacity,
+                    type: hallType
+                });
+            } else {
+                availableSeatsInput.value = '';
+                if (hiddenAvailableSeats) {
+                    hiddenAvailableSeats.value = '';
+                }
+                hallInfo.style.display = 'none';
+            }
+        }
+        
+        function calculateEndTime() {
+            const movieSelect = document.getElementById('movieSelect');
+            const startTimeInput = document.getElementById('startTime');
+            const endTimeInput = document.getElementById('endTime');
+            
+            if (movieSelect.value && startTimeInput.value && movieData[movieSelect.value]) {
+                const runtime = movieData[movieSelect.value].runtime;
+                const startTime = new Date('1970-01-01T' + startTimeInput.value + ':00');
+                const endTime = new Date(startTime.getTime() + (runtime * 60000));
+                
+                const hours = endTime.getHours().toString().padStart(2, '0');
+                const minutes = endTime.getMinutes().toString().padStart(2, '0');
+                endTimeInput.value = hours + ':' + minutes;
+                
+                console.log('End time calculated:', {
+                    startTime: startTimeInput.value,
+                    runtime: runtime,
+                    endTime: endTimeInput.value
+                });
+            }
+        }
+        
+        function updateTicketPrice() {
+            const basePrice = document.getElementById('basePrice').value;
+            const ticketPriceInput = document.getElementById('ticketPrice');
+            
+            // If ticket price is empty, set it to base price
+            if (!ticketPriceInput.value && basePrice) {
+                ticketPriceInput.value = basePrice;
+            }
+            calculateDiscount();
+        }
+        
+        function calculateDiscount() {
+            const basePrice = parseFloat(document.getElementById('basePrice').value) || 0;
+            const ticketPrice = parseFloat(document.getElementById('ticketPrice').value) || 0;
+            const discountInfo = document.getElementById('discountInfo');
+            const discountAmount = document.getElementById('discountAmount');
+            
+            if (basePrice > 0 && ticketPrice > 0) {
+                const discount = basePrice - ticketPrice;
+                const discountPercent = (discount / basePrice) * 100;
+                
+                if (discount > 0) {
+                    discountAmount.textContent = '$' + discount.toFixed(2) + ' (' + discountPercent.toFixed(1) + '% discount)';
+                    discountAmount.className = 'text-green-400 font-semibold';
+                    discountInfo.style.display = 'block';
+                } else if (discount < 0) {
+                    discountAmount.textContent = '+$' + Math.abs(discount).toFixed(2) + ' (' + Math.abs(discountPercent).toFixed(1) + '% markup)';
+                    discountAmount.className = 'text-orange-400 font-semibold';
+                    discountInfo.style.display = 'block';
+                } else {
+                    discountInfo.style.display = 'none';
+                }
+            } else {
+                discountInfo.style.display = 'none';
+            }
+        }
+        
+        // Form validation and submission
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const movieSelect = document.getElementById('movieSelect');
+            const hallSelect = document.getElementById('cinemaHallSelect');
+            const basePrice = parseFloat(document.getElementById('basePrice').value) || 0;
+            const ticketPrice = parseFloat(document.getElementById('ticketPrice').value) || 0;
+            const availableSeats = document.getElementById('availableSeats').value;
+            const hiddenAvailableSeats = document.getElementById('hiddenAvailableSeats');
+            const showDate = document.getElementById('showDate').value;
+            const startTime = document.getElementById('startTime').value;
+            
+            // Validation checks
+            if (!movieSelect.value) {
+                e.preventDefault();
+                alert('Please select a movie');
+                movieSelect.focus();
+                return;
+            }
+            
+            if (!hallSelect.value) {
+                e.preventDefault();
+                alert('Please select a cinema hall');
+                hallSelect.focus();
+                return;
+            }
+            
+            if (!showDate) {
+                e.preventDefault();
+                alert('Please select a show date');
+                document.getElementById('showDate').focus();
+                return;
+            }
+            
+            if (!startTime) {
+                e.preventDefault();
+                alert('Please select a start time');
+                document.getElementById('startTime').focus();
+                return;
+            }
+            
+            if (basePrice <= 0) {
+                e.preventDefault();
+                alert('Base price must be greater than 0');
+                document.getElementById('basePrice').focus();
+                return;
+            }
+            
+            if (ticketPrice <= 0) {
+                e.preventDefault();
+                alert('Ticket price must be greater than 0');
+                document.getElementById('ticketPrice').focus();
+                return;
+            }
+            
+            if (!availableSeats || parseInt(availableSeats) <= 0) {
+                e.preventDefault();
+                alert('Available seats must be set. Please select a cinema hall first.');
+                hallSelect.focus();
+                return;
+            }
+            
+            // Ensure hidden field is set
+            if (hiddenAvailableSeats && availableSeats) {
+                hiddenAvailableSeats.value = availableSeats;
+            }
+            
+            if (ticketPrice > basePrice * 2) {
+                if (!confirm('Ticket price is significantly higher than base price. Are you sure?')) {
+                    e.preventDefault();
+                    return;
+                }
+            }
+            
+            // Show loading overlay
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            document.getElementById('submitBtn').disabled = true;
+            
+            console.log('Form submission data:', {
+                movieId: movieSelect.value,
+                hallId: hallSelect.value,
+                showDate: showDate,
+                startTime: startTime,
+                basePrice: basePrice,
+                ticketPrice: ticketPrice,
+                availableSeats: availableSeats
+            });
+        });
+        
+        // Hide loading overlay if form submission fails
+        window.addEventListener('pageshow', function() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+            document.getElementById('submitBtn').disabled = false;
+        });
+        
+        // Auto-fill form for testing (development only)
+        function fillTestData() {
+            if (window.location.hostname === 'localhost') {
+                const movieSelect = document.getElementById('movieSelect');
+                const hallSelect = document.getElementById('cinemaHallSelect');
+                
+                if (movieSelect.options.length > 1) {
+                    movieSelect.selectedIndex = 1;
+                    updateMovieInfo();
+                }
+                
+                if (hallSelect.options.length > 1) {
+                    hallSelect.selectedIndex = 1;
+                    updateHallInfo();
+                }
+                
+                document.getElementById('showDate').value = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+                document.getElementById('startTime').value = '19:00';
+                document.getElementById('basePrice').value = '15.00';
+                document.getElementById('ticketPrice').value = '12.50';
+                
+                calculateEndTime();
+                calculateDiscount();
+            }
+        }
+        
+        // Add keyboard shortcut for test data (Ctrl+Shift+T)
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.shiftKey && e.key === 'T') {
+                fillTestData();
+            }
+        });
+    </script>
+</body>
+</html>
